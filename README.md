@@ -1,89 +1,105 @@
 # Hate Speech Detection
 
-Classifies tweets as **hate speech**, **offensive language**, or **neither**, using a stacked ensemble
-built without any pretrained language model. On hate speech it slightly beats published BERT-based results.
+Detects **abusive tweets** (hate speech or offensive language) versus **clean** ones, using a stacked
+ensemble built without any pretrained language model. It reaches **96.2% accuracy** and **0.977 F1**,
+level with published traditional-ML results and within ~0.3 points of RoBERTa.
+
+A finer three-class model (hate / offensive / neither) is included too, see [below](#three-class-model).
+
+## Quick start
+```bash
+pip install -r requirements.txt
+python predict.py "have a great weekend everyone" "shut up you stupid idiot"
+#    CLEAN  [abusive 0.15, threshold 0.54]  <- have a great weekend everyone
+#  ABUSIVE  [abusive 0.84, threshold 0.54]  <- shut up you stupid idiot
+
+python predict.py --three-class "your text here"     # hate / offensive / neither
+```
 
 ## Data
 Davidson et al. (2017), *Automated Hate Speech Detection and the Problem of Offensive Language*:
 24,783 tweets labelled by crowd workers ([source](https://github.com/t-davidson/hate-speech-and-offensive-language)).
-It's heavily imbalanced: 1,430 hate (5.8%), 19,190 offensive (77.4%), 4,163 neither (16.8%).
-The headline metric is **macro F1**, which weights the rare hate class equally with the others.
+Original labels: 1,430 hate, 19,190 offensive, 4,163 neither. For the main task, hate + offensive are merged
+into **abusive** (20,620, 83.2%) vs **clean** (4,163, 16.8%), as in recent benchmark papers.
 
-All models use the same stratified 80/20 train/test split (`random_state=42`, 4,957 test tweets).
-The test set is used once, at the end; all tuning uses cross-validation on the training set.
+All models share one stratified 80/20 train/test split (`random_state=42`, 4,957 test tweets).
+The test set is used once, at the end. All tuning uses 5-fold cross-validation on the training set.
 
-## Cleaning
-Lowercase, URLs → `URL`, @mentions → `USER`, strip `RT`, HTML-encoded emojis and stray symbols.
-
-## Final model: stacked ensemble
-1. **Four base models**, each producing hate/offensive/neither probabilities:
+## Method
+1. **Cleaning:** lowercase, URLs → `URL`, @mentions → `USER`, strip `RT`, HTML-encoded emojis and stray symbols.
+2. **Four base models:**
    * TF-IDF (word 1–3 grams + char 2–5 grams) → logistic regression (class-balanced)
    * Same features → calibrated linear SVM
    * NB-SVM (naive-Bayes log-count ratios → logistic regression)
    * Neural net trained from scratch: BiGRU over words + char-CNN, averaged over 3 seeds
-2. **Stacker:** a logistic regression learns how to combine the four, trained on 5-fold
-   out-of-fold predictions so it never sees a model's predictions on its own training data.
-3. **Tuned decision thresholds:** per-class offsets chosen on out-of-fold data to maximise macro F1.
-   This is the main gain: it makes the model flag hate speech more readily (hate recall 0.34 → 0.52).
+3. **Stacker:** logistic regression trained on the base models' 5-fold out-of-fold predictions.
+4. **Decision threshold** tuned on out-of-fold data (0.54).
 
-## Results (test set, 4,957 tweets)
+## Results: two classes (main)
+Test set, 4,957 tweets:
+
+| Model | Accuracy | F1 (abusive) | Macro F1 | ROC AUC |
+|---|---|---|---|---|
+| TF-IDF + logistic regression | 95.36% | 0.9717 | 0.9219 | 0.9844 |
+| Calibrated linear SVM | 95.54% | 0.9732 | 0.9205 | 0.9843 |
+| NB-SVM | 95.62% | 0.9736 | 0.9226 | 0.9849 |
+| BiGRU + char-CNN (3 seeds) | 95.76% | 0.9743 | 0.9274 | 0.9864 |
+| **Stacked ensemble (final)** | **96.15%** | **0.9767** | **0.9327** | **0.9879** |
+
+Final model per class: abusive P 0.983 / R 0.971 · clean P 0.863 / R 0.916.
+Errors: 70 clean tweets flagged as abusive, 121 abusive tweets missed.
+
+### Comparison with published work (two classes)
+| Work | Model | Accuracy | F1 |
+|---|---|---|---|
+| ACMSE 2025 ([arXiv](https://arxiv.org/abs/2509.14266)) | RoBERTa | 96.49% | 0.9788 |
+| ACMSE 2025 | BERT | 96.47% | 0.9787 |
+| ACMSE 2025 | CatBoost (best traditional ML) | 96.11% | 0.9762 |
+| ACMSE 2025 | HAN + GloVe (best deep learning) | 94.90% | 0.9692 |
+| **This project** | stacked ensemble, no pretraining | **96.15%** | **0.9767** |
+
+Our model beats the paper's best traditional and deep learning models, and is ~0.3 points behind
+BERT/RoBERTa while being far smaller and training on two CPU cores. The papers use their own random
+splits, so differences of a few tenths of a point are within noise.
+
+## Three-class model
+The same recipe trained on the original labels (`train_ensemble.py`, saved in `final_model/`), with
+per-class decision offsets tuned for macro F1:
+
 | Model | Macro F1 | Hate F1 | Weighted F1 | Accuracy |
 |---|---|---|---|---|
 | TF-IDF + logistic regression | 0.735 | 0.413 | 0.889 | 88.5% |
-| Calibrated linear SVM | 0.709 | 0.322 | 0.894 | 90.5% |
-| NB-SVM | 0.724 | 0.375 | 0.891 | 89.5% |
 | BiGRU + char-CNN (3 seeds) | 0.759 | 0.451 | 0.904 | 90.2% |
-| Simple average of the four | 0.748 | 0.421 | 0.902 | 90.5% |
-| Stacked | 0.723 | 0.337 | 0.901 | 91.1% |
-| **Stacked + tuned thresholds (final)** | **0.764** | **0.463** | **0.904** | 90.0% |
+| **Stacked + tuned thresholds** | **0.764** | **0.463** | **0.904** | 90.0% |
+| Published BERT/ELECTRA ([1](https://arxiv.org/abs/2202.09517), [2](https://arxiv.org/abs/2209.06505)) | ~0.76 | – | ~0.91 | ~90.5% |
+| Stacked transformers ([2024](https://www.scielo.org.mx/scielo.php?script=sci_arttext&pid=S1405-55462024000301031&lng=en&nrm=iso&tlng=en)) | – | – | 0.918 | 92.5% |
 
-Final model per class: hate P 0.42 / R 0.52 / F1 0.46 · offensive F1 0.94 · neither F1 0.89.
-
-**Two-class view** (hate + offensive merged into "abusive", as some papers do): 96.1% accuracy, abusive F1 0.976.
-
-## Comparison with published work
-| Work | Model | Result on Davidson |
-|---|---|---|
-| Davidson et al. 2017 | Logistic regression | weighted F1 0.90 |
-| Mozafari et al. 2019 ([arXiv](https://arxiv.org/abs/1910.12574)) | BERT + CNN | weighted F1 0.92 |
-| Malik et al. 2022 ([arXiv](https://arxiv.org/abs/2202.09517)) | BERT + CNN / ELECTRA | macro F1 0.76, weighted 0.91 |
-| BERT ensembles 2022 ([arXiv](https://arxiv.org/abs/2209.06505)) | soft-voting BERT ensemble | macro F1 0.760, acc 90.5% |
-| Computación y Sistemas 2024 ([link](https://www.scielo.org.mx/scielo.php?script=sci_arttext&pid=S1405-55462024000301031&lng=en&nrm=iso&tlng=en)) | stacked transformers | acc 92.5%, F1 0.918 |
-| ACMSE 2025 ([arXiv](https://arxiv.org/abs/2509.14266)) | RoBERTa, **2-class** | acc 96.5%, F1 0.979 |
-| **This project** | stacked ensemble, no pretraining | **macro F1 0.764**, weighted 0.904, acc 90.0%; 2-class acc 96.1% |
-
-So the ensemble edges past published BERT models on macro F1 (the hate-speech-sensitive metric)
-but trails transformer models by ~1–2 points on weighted F1 / accuracy. Papers use different random
-splits, so differences of about ±0.01 are within noise.
-
-## Where to go next
-* **Add a pretrained transformer as a fifth base model.** That needs a GPU and access to Hugging Face
-  (both unavailable here). In Colab: fine-tune `cardiffnlp/twitter-roberta-base` (3 epochs, lr 2e-5,
-  max_length 64) on each of the 5 folds, and feed its out-of-fold probabilities into the stacker.
-  It's very likely to push macro F1 toward 0.78–0.80.
-* Report the mean over several random splits rather than a single split.
+It slightly beats published BERT models on macro F1, but separating hate speech from plain offensive
+language stays hard for every model (hate F1 below 0.5).
 
 ## Files
-* `train_baseline.py`: TF-IDF + logistic regression baseline
-* `train_neural.py`: BiGRU + char-CNN, with early-stopping experiment
-* `train_ensemble.py`: full ensemble experiment, prints every row of the results table (`results_ensemble_log.txt`)
-* `build_final_model.py`: rebuilds the final ensemble and saves it to `final_model/`
-* `predict.py`: classify your own text with the final model
-* `data/labeled_data.csv`: the dataset
+| File | Purpose |
+|---|---|
+| `predict.py` | classify your own text (2-class default, `--three-class` option) |
+| `train_binary.py` | trains + evaluates + saves the 2-class model → `final_model_binary/`, `results_binary.json` |
+| `train_ensemble.py` | 3-class ensemble experiment → `results_ensemble.json` |
+| `build_final_model.py` | rebuilds and saves the 3-class model → `final_model/` |
+| `train_baseline.py`, `train_neural.py` | individual baseline and neural models |
+| `results_*_log.txt` | full console output of the training runs |
+| `data/labeled_data.csv` | the dataset |
 
-## Run it
-```bash
-pip install -r requirements.txt
-python train_ensemble.py        # ~35 min on 2 CPU cores, reproduces the table
-python build_final_model.py     # ~35 min, saves final_model/
-python predict.py "your text here"
-```
+Each training script takes ~30–35 minutes on 2 CPU cores.
 
-## Caveats
-* Hate speech recall is only about 52%, and precision 42%: the model still confuses slurs used casually
-  with targeted hate, and misses hate without slurs. Annotator disagreement on this class is high, too.
-  Example: "shut up you stupid idiot" is flagged as hate (0.76), while "they are vermin, wipe them out"
-  is only just flagged (0.52). The model has learned words, not targets.
-* Trained on 2017 US tweets: it will miss newer slang, other dialects and other languages, and models on
-  this data are known to over-flag African-American English as offensive.
-* Use as a research prototype, not for moderation decisions on its own.
+## Limitations
+* The model mostly learns **words**, not intent or targets. "Shut up you stupid idiot" is flagged as abusive,
+  while "all of those people should be wiped out, they are vermin" scores 0.52 and is just missed (threshold 0.54).
+  Hateful text without slurs or swearing is its main blind spot.
+* The two-class task is easier than it looks: 83% of tweets are abusive, so always guessing "abusive" already
+  scores 83%. Report the three-class results alongside it when the hate/offensive distinction matters.
+* Trained on 2017 US tweets: it will miss newer slang, other dialects and other languages, and models on this
+  data are known to over-flag African-American English as offensive.
+* A research prototype, not a moderation system to use on its own.
+
+## Next step
+Add a fine-tuned transformer (e.g. `cardiffnlp/twitter-roberta-base`) as a fifth base model in the stacker.
+It needs a GPU (Colab is enough) and is the most likely way to pass RoBERTa's 96.5%.

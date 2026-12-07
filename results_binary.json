@@ -1,0 +1,59 @@
+{
+  "test": {
+    "lr": {
+      "accuracy": 0.9536,
+      "f1_abusive": 0.9717,
+      "precision_abusive": 0.9877,
+      "recall_abusive": 0.9561,
+      "macro_f1": 0.9219,
+      "weighted_f1": 0.9549,
+      "roc_auc": 0.9844
+    },
+    "svm": {
+      "accuracy": 0.9554,
+      "f1_abusive": 0.9732,
+      "precision_abusive": 0.9738,
+      "recall_abusive": 0.9726,
+      "macro_f1": 0.9205,
+      "weighted_f1": 0.9555,
+      "roc_auc": 0.9843
+    },
+    "nbsvm": {
+      "accuracy": 0.9562,
+      "f1_abusive": 0.9736,
+      "precision_abusive": 0.9763,
+      "recall_abusive": 0.9709,
+      "macro_f1": 0.9226,
+      "weighted_f1": 0.9565,
+      "roc_auc": 0.9849
+    },
+    "neural": {
+      "accuracy": 0.9576,
+      "f1_abusive": 0.9743,
+      "precision_abusive": 0.9854,
+      "recall_abusive": 0.9634,
+      "macro_f1": 0.9274,
+      "weighted_f1": 0.9585,
+      "roc_auc": 0.9864
+    },
+    "average_ensemble": {
+      "accuracy": 0.9615,
+      "f1_abusive": 0.9767,
+      "precision_abusive": 0.9835,
+      "recall_abusive": 0.9699,
+      "macro_f1": 0.9329,
+      "weighted_f1": 0.962,
+      "roc_auc": 0.9869
+    },
+    "stacked_tuned (final)": {
+      "accuracy": 0.9615,
+      "f1_abusive": 0.9767,
+      "precision_abusive": 0.9828,
+      "recall_abusive": 0.9707,
+      "macro_f1": 0.9327,
+      "weighted_f1": 0.9619,
+      "roc_auc": 0.9879
+    }
+  },
+  "threshold": 0.5400000000000003
+}

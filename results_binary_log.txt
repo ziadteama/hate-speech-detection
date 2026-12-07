@@ -1,0 +1,28 @@
+fold 1/5 done  (321s)
+fold 2/5 done  (626s)
+fold 3/5 done  (939s)
+fold 4/5 done  (1244s)
+fold 5/5 done  (1541s)
+tuned threshold (max OOF accuracy): 0.54
+
+TEST set (4,957 tweets):
+lr                       acc 0.9536  F1(abusive) 0.9717  macro 0.9219  AUC 0.9844
+svm                      acc 0.9554  F1(abusive) 0.9732  macro 0.9205  AUC 0.9843
+nbsvm                    acc 0.9562  F1(abusive) 0.9736  macro 0.9226  AUC 0.9849
+neural                   acc 0.9576  F1(abusive) 0.9743  macro 0.9274  AUC 0.9864
+average_ensemble         acc 0.9615  F1(abusive) 0.9767  macro 0.9329  AUC 0.9869
+stacked_tuned (final)    acc 0.9615  F1(abusive) 0.9767  macro 0.9327  AUC 0.9879
+
+              precision    recall  f1-score   support
+
+       clean     0.8631    0.9160    0.8888       833
+     abusive     0.9828    0.9707    0.9767      4124
+
+    accuracy                         0.9615      4957
+   macro avg     0.9230    0.9433    0.9327      4957
+weighted avg     0.9627    0.9615    0.9619      4957
+
+         clean  abusive
+clean      763       70
+abusive    121     4003
+total time 1912s
