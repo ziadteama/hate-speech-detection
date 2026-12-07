@@ -1,0 +1,38 @@
+fold 1/5 done  (335s)
+fold 2/5 done  (665s)
+fold 3/5 done  (972s)
+fold 4/5 done  (1294s)
+fold 5/5 done  (1615s)
+
+Out-of-fold (training set) scores:
+lr                           macro 0.737  weighted 0.891  acc 0.887  hate 0.418
+svm                          macro 0.706  weighted 0.891  acc 0.901  hate 0.323
+nbsvm                        macro 0.728  weighted 0.893  acc 0.895  hate 0.388
+neural                       macro 0.738  weighted 0.895  acc 0.894  hate 0.409
+stacker OOF macro F1 after tuning: 0.764  offsets [1.3, 0.0, 0.2]
+
+TEST set scores (4,957 tweets):
+lr                           macro 0.735  weighted 0.889  acc 0.885  hate 0.413
+svm                          macro 0.709  weighted 0.894  acc 0.905  hate 0.322
+nbsvm                        macro 0.724  weighted 0.891  acc 0.895  hate 0.375
+neural                       macro 0.759  weighted 0.904  acc 0.902  hate 0.451
+average ensemble             macro 0.748  weighted 0.902  acc 0.905  hate 0.421
+stacked                      macro 0.723  weighted 0.901  acc 0.911  hate 0.337
+stacked + tuned thresholds   macro 0.764  weighted 0.904  acc 0.900  hate 0.463
+
+Final model:
+              precision    recall  f1-score   support
+
+        hate      0.417     0.521     0.463       286
+   offensive      0.957     0.923     0.940      3838
+     neither      0.856     0.923     0.889       833
+
+    accuracy                          0.900      4957
+   macro avg      0.744     0.789     0.764      4957
+weighted avg      0.909     0.900     0.904      4957
+
+           hate  offensive  neither
+hate        149        120       17
+offensive   182       3544      112
+neither      26         38      769
+total time 2008s
